@@ -1578,7 +1578,7 @@
 <div class="modal-backdrop" id="songsModal">
   <div class="modal">
     <div class="modal-head">
-      <span>Melody Maker — Projects (v20)</span>
+      <span>Melody Maker — Projects (v21)</span>
       <button class="btn sm ghost" id="closeSongsModal">✕</button>
     </div>
     <div class="modal-body">
@@ -1687,36 +1687,205 @@
   const CHORD_INTERVALS = {
     '': [0,4,7],
     'maj': [0,4,7],
-    'M': [0,4,7],
     'm': [0,3,7],
     'min': [0,3,7],
     '-': [0,3,7],
     '7': [0,4,7,10],
     'dom7': [0,4,7,10],
     'maj7': [0,4,7,11],
-    'M7': [0,4,7,11],
     'm7': [0,3,7,10],
     'min7': [0,3,7,10],
     '-7': [0,3,7,10],
-    'mMaj7': [0,3,7,11],
+    'mmaj7': [0,3,7,11],
+    'minmaj7': [0,3,7,11],
+    '-maj7': [0,3,7,11],
     'dim': [0,3,6],
+    'o': [0,3,6],
     'dim7': [0,3,6,9],
+    'o7': [0,3,6,9],
     'm7b5': [0,3,6,10],
+    'm7-5': [0,3,6,10],
+    'min7b5': [0,3,6,10],
+    'min7-5': [0,3,6,10],
+    '-7b5': [0,3,6,10],
+    '-7-5': [0,3,6,10],
+    'hdim': [0,3,6,10],
+    'hdim7': [0,3,6,10],
+    'halfdim': [0,3,6,10],
+    'halfdim7': [0,3,6,10],
+    '7b5': [0,4,6,10],
+    '7-5': [0,4,6,10],
+    '7#5': [0,4,8,10],
+    '7+5': [0,4,8,10],
+    'aug7': [0,4,8,10],
+    '+7': [0,4,8,10],
+    'maj7#5': [0,4,8,11],
+    'maj7+5': [0,4,8,11],
+    'maj7b5': [0,4,6,11],
+    'maj7-5': [0,4,6,11],
+    'maj7#11': [0,4,7,11,18],
     'aug': [0,4,8],
     '+': [0,4,8],
     'sus2': [0,2,7],
     'sus4': [0,5,7],
     'sus': [0,5,7],
     '7sus4': [0,5,7,10],
+    '7sus': [0,5,7,10],
+    '7sus2': [0,2,7,10],
+    '9sus4': [0,5,7,10,14],
+    '9sus': [0,5,7,10,14],
     '6': [0,4,7,9],
     'm6': [0,3,7,9],
+    'min6': [0,3,7,9],
+    '-6': [0,3,7,9],
+    '6/9': [0,4,7,9,14],
+    '69': [0,4,7,9,14],
+    'm6/9': [0,3,7,9,14],
+    'm69': [0,3,7,9,14],
     'add9': [0,4,7,14],
+    'add2': [0,4,7,14],
     'madd9': [0,3,7,14],
+    'madd2': [0,3,7,14],
+    'add11': [0,4,7,17],
+    'add4': [0,4,7,17],
     '9': [0,4,7,10,14],
     'maj9': [0,4,7,11,14],
     'm9': [0,3,7,10,14],
+    'min9': [0,3,7,10,14],
+    '-9': [0,3,7,10,14],
+    'mmaj9': [0,3,7,11,14],
+    'm9b5': [0,3,6,10,14],
+    'm9-5': [0,3,6,10,14],
+    '7b9': [0,4,7,10,13],
+    '7-9': [0,4,7,10,13],
+    '7#9': [0,4,7,10,15],
+    '7+9': [0,4,7,10,15],
+    '7#11': [0,4,7,10,18],
+    '7b13': [0,4,7,10,20],
+    '7alt': [0,4,6,10,13],
+    'alt': [0,4,6,10,13],
+    '11': [0,4,7,10,14,17],
+    'm11': [0,3,7,10,14,17],
+    'min11': [0,3,7,10,14,17],
+    'maj11': [0,4,7,11,14,17],
+    '13': [0,4,7,10,14,21],
+    'm13': [0,3,7,10,14,21],
+    'min13': [0,3,7,10,14,21],
+    'maj13': [0,4,7,11,14,21],
     '5': [0,7]
   };
+
+  function normalizeChordQuality(rawQual) {
+    let q = (rawQual || '').trim()
+      .replace(/♭/g, 'b')
+      .replace(/♯/g, '#')
+      .replace(/[−–—]/g, '-')
+      .replace(/Δ/g, 'maj7')
+      .replace(/ø7?/g, 'm7b5')
+      .replace(/°/g, 'dim')
+      .replace(/[\s,()]+/g, '');
+    // Normalize keyword casings while keeping standalone uppercase M as major (M7 -> maj7, mM7 -> mmaj7)
+    q = q
+      .replace(/maj/gi, 'maj')
+      .replace(/min/gi, 'min')
+      .replace(/dim/gi, 'dim')
+      .replace(/aug/gi, 'aug')
+      .replace(/sus/gi, 'sus')
+      .replace(/add/gi, 'add')
+      .replace(/dom/gi, 'dom')
+      .replace(/alt/gi, 'alt')
+      .replace(/half/gi, 'half')
+      .replace(/hdim/gi, 'hdim')
+      .replace(/omit/gi, 'omit')
+      .replace(/no/gi, 'no')
+      .replace(/M/g, 'maj')
+      .replace(/majmaj/g, 'maj');
+    return q;
+  }
+
+  function parseChordQuality(rawQual) {
+    const q = normalizeChordQuality(rawQual);
+    if (CHORD_INTERVALS[q]) return CHORD_INTERVALS[q];
+
+    // General rule-based parser for arbitrary altered/extended chords (e.g. m7-5, 7b9#5, maj7#11, m11b5, etc.)
+    let pos = 0;
+    let has3 = true, third = 4;
+    let has5 = true, fifth = 7;
+    let sixth = null, seventh = null;
+    let isDim = false;
+    const extras = new Set();
+
+    const take = (re) => {
+      const m = q.slice(pos).match(re);
+      if (!m) return null;
+      pos += m[0].length;
+      return m[0];
+    };
+
+    // 1. Leading triad quality
+    if (take(/^(min|m|-)(?=maj)/)) {
+      third = 3;
+    } else if (take(/^(dim|o)/)) {
+      third = 3; fifth = 6; isDim = true;
+    } else if (take(/^(aug|\+)/)) {
+      third = 4; fifth = 8;
+    } else if (take(/^(min|m)(?!aj)/) || take(/^-(?!(?:5|9|11|13))/)) {
+      third = 3;
+    } else if (take(/^maj(?!(?:7|9|11|13))/)) {
+      third = 4;
+    } else if (q === '5') {
+      has3 = false; pos = 1;
+    }
+
+    // 2. Primary extension
+    if (take(/^maj13/)) { seventh = 11; extras.add(14); extras.add(21); }
+    else if (take(/^maj11/)) { seventh = 11; extras.add(14); extras.add(17); }
+    else if (take(/^maj9/)) { seventh = 11; extras.add(14); }
+    else if (take(/^maj7/)) { seventh = 11; }
+    else if (take(/^6\/?9/)) { sixth = 9; extras.add(14); }
+    else if (take(/^(dom)?7/)) { seventh = isDim ? 9 : 10; }
+    else if (take(/^13/)) { seventh = 10; extras.add(14); extras.add(21); }
+    else if (take(/^11/)) { seventh = 10; extras.add(14); extras.add(17); }
+    else if (take(/^9/)) { seventh = isDim ? 9 : 10; extras.add(14); }
+    else if (take(/^6/)) { sixth = 9; }
+    else if (pos === 0 && take(/^2$/)) { third = 2; }
+    else if (pos === 0 && take(/^4$/)) { third = 5; }
+
+    // 3. Modifiers & alterations in any order
+    let guard = 0;
+    while (pos < q.length && guard++ < 12) {
+      if (take(/^sus4|^sus(?!2)/)) { third = 5; }
+      else if (take(/^sus2/)) { third = 2; }
+      else if (take(/^(b|-)5/)) { fifth = 6; }
+      else if (take(/^(#|\+)5|^aug|^\+/)) { fifth = 8; }
+      else if (take(/^(b|-)9/)) { extras.add(13); }
+      else if (take(/^(#|\+)9/)) { extras.add(15); }
+      else if (take(/^add9|^add2/)) { extras.add(14); }
+      else if (take(/^(#|\+)11/)) { extras.add(18); }
+      else if (take(/^add11|^add4/)) { extras.add(17); }
+      else if (take(/^(b|-)13/)) { extras.add(20); }
+      else if (take(/^add13|^add6/)) { extras.add(21); }
+      else if (take(/^(no|omit)3/)) { has3 = false; }
+      else if (take(/^(no|omit)5/)) { has5 = false; }
+      else if (take(/^maj7/)) { seventh = 11; }
+      else if (take(/^7/)) { seventh = isDim ? 9 : 10; }
+      else if (take(/^6/)) { sixth = 9; }
+      else if (take(/^9/)) { extras.add(14); }
+      else if (take(/^11/)) { extras.add(17); }
+      else if (take(/^13/)) { extras.add(21); }
+      else if (take(/^alt/)) { fifth = 6; extras.add(13); }
+      else { return null; }
+    }
+
+    if (pos !== q.length) return null;
+    const out = [0];
+    if (has3) out.push(third);
+    if (has5) out.push(fifth);
+    if (sixth !== null) out.push(sixth);
+    if (seventh !== null) out.push(seventh);
+    for (const ex of extras) out.push(ex);
+    return [...new Set(out)].sort((a, b) => a - b);
+  }
 
   function midiToName(midi, useFlat = false) {
     const m = Math.max(0, Math.min(127, Math.round(midi)));
@@ -1727,7 +1896,7 @@
 
   function parseChordSymbol(raw) {
     if (!raw || typeof raw !== 'string') return null;
-    const s = raw.trim().replace(/♭/g, 'b').replace(/♯/g, '#');
+    const s = raw.trim().replace(/♭/g, 'b').replace(/♯/g, '#').replace(/[−–—]/g, '-');
     const match = s.match(/^([A-Ga-g])([#b]?)(.*?)(?:\/([A-Ga-g][#b]?))?$/);
     if (!match) return null;
 
@@ -1735,12 +1904,8 @@
     const rootPc = NOTE_TO_PC[rootStr.toUpperCase()];
     if (rootPc === undefined) return null;
 
-    let qual = (match[3] || '').trim();
-    if (qual === 'Maj7') qual = 'maj7';
-    if (qual === 'Maj') qual = 'maj';
-    if (qual === 'Min') qual = 'm';
-    if (qual === 'Min7') qual = 'm7';
-    const intervals = CHORD_INTERVALS[qual];
+    const rawQual = (match[3] || '').trim();
+    const intervals = parseChordQuality(rawQual);
     if (!intervals) return null;
 
     let bassPc = null;
@@ -1770,9 +1935,76 @@
       notes = intervals.map(iv => rootMidi + iv);
     }
 
-    const cleanQual = (qual === 'maj' || qual === 'M') ? '' : qual;
+    const normQ = normalizeChordQuality(rawQual);
+    const cleanQual = (normQ === '' || normQ === 'maj') ? '' : rawQual.replace(/\s+/g, '');
     const display = rootStr + cleanQual + (bassStr ? '/' + bassStr : '');
     return { display, rootPc, qual: cleanQual, bassPc, notes };
+  }
+
+  const CHORD_DETECT_TEMPLATES = [
+    // 4-note chords
+    { qual: 'maj7', pcs: [0,4,7,11] },
+    { qual: 'm7', pcs: [0,3,7,10] },
+    { qual: '7', pcs: [0,4,7,10] },
+    { qual: 'm7-5', pcs: [0,3,6,10] },
+    { qual: 'dim7', pcs: [0,3,6,9] },
+    { qual: 'mMaj7', pcs: [0,3,7,11] },
+    { qual: '6', pcs: [0,4,7,9] },
+    { qual: 'm6', pcs: [0,3,7,9] },
+    { qual: '7sus4', pcs: [0,5,7,10] },
+    { qual: '7b5', pcs: [0,4,6,10] },
+    { qual: '7#5', pcs: [0,4,8,10] },
+    { qual: 'maj7#5', pcs: [0,4,8,11] },
+    { qual: 'add9', pcs: [0,2,4,7] },
+    { qual: 'madd9', pcs: [0,2,3,7] },
+    // 3-note chords
+    { qual: '', pcs: [0,4,7] },
+    { qual: 'm', pcs: [0,3,7] },
+    { qual: 'dim', pcs: [0,3,6] },
+    { qual: 'aug', pcs: [0,4,8] },
+    { qual: 'sus4', pcs: [0,5,7] },
+    { qual: 'sus2', pcs: [0,2,7] },
+    // 5-note chords
+    { qual: '9', pcs: [0,2,4,7,10] },
+    { qual: 'maj9', pcs: [0,2,4,7,11] },
+    { qual: 'm9', pcs: [0,2,3,7,10] },
+    { qual: '7b9', pcs: [0,1,4,7,10] },
+    { qual: '7#9', pcs: [0,3,4,7,10] },
+    { qual: '6/9', pcs: [0,2,4,7,9] }
+  ];
+
+  function detectChordFromNotes(notes) {
+    if (!notes || !notes.length) return '';
+    if (notes.length === 1) return midiToName(notes[0]);
+    const sorted = [...notes].sort((a, b) => a - b);
+    const bassPc = sorted[0] % 12;
+    const uniquePcs = [...new Set(sorted.map(m => m % 12))];
+
+    const matchRoot = (rootPc) => {
+      const rel = uniquePcs.map(p => (p - rootPc + 12) % 12).sort((a, b) => a - b);
+      for (const tpl of CHORD_DETECT_TEMPLATES) {
+        if (tpl.pcs.length !== rel.length) continue;
+        let ok = true;
+        for (let i = 0; i < rel.length; i++) {
+          if (tpl.pcs[i] !== rel[i]) { ok = false; break; }
+        }
+        if (ok) return tpl.qual;
+      }
+      return null;
+    };
+
+    // Prefer root-position match first
+    const rootQual = matchRoot(bassPc);
+    if (rootQual !== null) return NOTE_NAMES_SHARP[bassPc] + rootQual;
+
+    // Otherwise check inversions / slash chords
+    for (const candRoot of uniquePcs) {
+      if (candRoot === bassPc) continue;
+      const q = matchRoot(candRoot);
+      if (q !== null) return NOTE_NAMES_SHARP[candRoot] + q + '/' + NOTE_NAMES_SHARP[bassPc];
+    }
+
+    return uniquePcs.map(pc => NOTE_NAMES_SHARP[pc]).slice(0, 4).join('+');
   }
 
   function transposeChordSymbol(symbol, semis) {
@@ -3498,7 +3730,7 @@
       if (!notes.length) return;
       pushUndoForAction();
       song.chords = song.chords.filter(c => c.step !== step);
-      const label = notes.length === 1 ? midiToName(notes[0]) : notes.map(m => NOTE_NAMES_SHARP[m % 12]).slice(0, 3).join('+');
+      const label = detectChordFromNotes(notes);
       song.chords.push({ id: uid(), step, len, label, notes });
       if (advanceCursor) {
         ui.cursorStep = (step + len) % totalSteps();
@@ -3556,13 +3788,22 @@
     { label: '7', val: '7' },
     { label: 'maj7', val: 'maj7' },
     { label: 'm7', val: 'm7' },
-    { label: 'sus4', val: 'sus4' },
-    { label: 'sus2', val: 'sus2' },
-    { label: 'add9', val: 'add9' },
+    { label: 'm7-5', val: 'm7-5' },
+    { label: 'dim7', val: 'dim7' },
     { label: 'dim', val: 'dim' },
     { label: 'aug', val: 'aug' },
+    { label: 'mMaj7', val: 'mMaj7' },
+    { label: 'sus4', val: 'sus4' },
+    { label: '7sus4', val: '7sus4' },
+    { label: 'sus2', val: 'sus2' },
     { label: '6', val: '6' },
-    { label: 'm7b5', val: 'm7b5' }
+    { label: 'm6', val: 'm6' },
+    { label: 'add9', val: 'add9' },
+    { label: '9', val: '9' },
+    { label: 'maj9', val: 'maj9' },
+    { label: 'm9', val: 'm9' },
+    { label: '7#5', val: '7#5' },
+    { label: '7b9', val: '7b9' }
   ];
 
   function initChordBuilder() {

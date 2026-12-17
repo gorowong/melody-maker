@@ -1,4 +1,4 @@
-const CACHE_NAME = 'melodymaker-v20';
+const CACHE_NAME = 'melodymaker-v21';
 const ASSETS = [
   './',
   './index.html',
