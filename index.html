@@ -1578,7 +1578,7 @@
 <div class="modal-backdrop" id="songsModal">
   <div class="modal">
     <div class="modal-head">
-      <span>Melody Maker — Projects (v21)</span>
+      <span>Melody Maker — Projects (v22)</span>
       <button class="btn sm ghost" id="closeSongsModal">✕</button>
     </div>
     <div class="modal-body">
@@ -1663,6 +1663,24 @@
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button id="btnSaveAndSync" class="btn active-ok" style="flex:1;">Save &amp; Sync Now</button>
         <button id="btnDisconnectSync" class="btn danger-btn">Disconnect</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE SKETCH CONFIRMATION MODAL -->
+<div class="modal-backdrop" id="deleteConfirmModal" style="z-index:110;">
+  <div class="modal" style="max-width:320px;">
+    <div class="modal-head">
+      <span>Delete Sketch?</span>
+      <button class="btn sm ghost" id="closeDeleteConfirm">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="deleteConfirmMsg" style="font-size:12.5px;line-height:1.45;color:var(--text);"></div>
+      <div style="font-size:11px;color:var(--muted);">This will permanently remove the sketch (and sync the deletion if Cloud Sync is used).</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
+        <button id="btnCancelDelete" class="btn">Cancel</button>
+        <button id="btnConfirmDelete" class="btn danger-btn">Delete</button>
       </div>
     </div>
   </div>
@@ -4665,21 +4683,58 @@
         const del = document.createElement('button');
         del.className = 'btn sm muted-btn';
         del.textContent = '🗑';
+        del.title = 'Delete sketch';
         del.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (!store.deleted || typeof store.deleted !== 'object') store.deleted = {};
-          store.deleted[s.id] = Date.now();
-          store.songs = store.songs.filter(x => x.id !== s.id);
-          if (song.id === s.id) song = store.songs[0];
-          saveStore();
-          renderAll();
-          renderSongsList();
+          openDeleteConfirm(s);
         });
         row.appendChild(del);
       }
       dom.songsList.appendChild(row);
     });
   }
+
+  let pendingDeleteSongId = null;
+  const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+  const deleteConfirmMsg = document.getElementById('deleteConfirmMsg');
+  function openDeleteConfirm(targetSong) {
+    pendingDeleteSongId = targetSong.id;
+    deleteConfirmMsg.innerHTML = `Delete <b>${escapeHtml(targetSong.name)}</b>? <span style="color:var(--muted);">(${targetSong.melody.length} notes, ${targetSong.chords.length} chords)</span>`;
+    deleteConfirmModal.classList.add('show');
+  }
+  function closeDeleteConfirmModal() {
+    pendingDeleteSongId = null;
+    deleteConfirmModal.classList.remove('show');
+  }
+  document.getElementById('closeDeleteConfirm').addEventListener('click', closeDeleteConfirmModal);
+  document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteConfirmModal);
+  deleteConfirmModal.addEventListener('click', (e) => {
+    if (e.target === deleteConfirmModal) closeDeleteConfirmModal();
+  });
+  document.getElementById('btnConfirmDelete').addEventListener('click', () => {
+    if (!pendingDeleteSongId || store.songs.length <= 1) {
+      closeDeleteConfirmModal();
+      return;
+    }
+    const delId = pendingDeleteSongId;
+    const delSong = store.songs.find(x => x.id === delId);
+    closeDeleteConfirmModal();
+    if (!delSong) return;
+    if (!store.deleted || typeof store.deleted !== 'object') store.deleted = {};
+    store.deleted[delId] = Date.now();
+    store.songs = store.songs.filter(x => x.id !== delId);
+    if (song.id === delId) {
+      stopPlayback(true);
+      song = store.songs[0];
+      undoStack = [];
+      ui.cursorStep = 0;
+      clearSelection();
+    }
+    saveStore();
+    renderAll();
+    renderSongsList();
+    showToast(`Deleted "${delSong.name}"`);
+  });
 
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
